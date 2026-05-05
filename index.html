@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kit Bienestar Premium</title>
+
+<style>
+:root {
+  --bg: linear-gradient(135deg, #e0f7fa, #f1f8ff);
+  --glass: rgba(255,255,255,0.6);
+  --primary: #6ec6ca;
+}
+
+body {
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background: var(--bg);
+  text-align:center;
+}
+
+.hidden { display:none; }
+
+h1 { margin:15px; font-size:1.6rem; }
+
+.container {
+  display:grid;
+  grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+  gap:15px;
+  padding:20px;
+}
+
+.card {
+  padding:20px;
+  border-radius:16px;
+  background: var(--glass);
+  cursor:pointer;
+  transition:0.3s;
+}
+
+.card:hover { transform:scale(1.05); }
+
+.module { padding:20px; }
+
+textarea {
+  width:90%;
+  height:140px;
+  border-radius:10px;
+}
+
+.timer { font-size:2rem; margin:10px; }
+
+button {
+  padding:10px;
+  margin:5px;
+  border:none;
+  border-radius:10px;
+  background: var(--primary);
+  color:white;
+}
+
+canvas {
+  border-radius:10px;
+  background:white;
+}
+
+.breath {
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  margin:20px auto;
+  background:#90dbf4;
+  animation:breathe 8s infinite;
+}
+
+@keyframes breathe {
+  0% { transform:scale(1);}
+  50% { transform:scale(1.6);}
+  100% { transform:scale(1);}
+}
+
+.toast {
+  position:fixed;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#333;
+  color:white;
+  padding:10px;
+  border-radius:20px;
+  opacity:0;
+  transition:0.4s;
+}
+
+.toast.show { opacity:1; }
+
+iframe {
+  width:90%;
+  height:200px;
+  border:none;
+  border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Tu Kit de Bienestar Digital</h1>
+
+<!-- SELECCIÓN EMOCIONAL -->
+<div id="emotionScreen" class="container">
+  <div class="card" onclick="setEmotion('estres')">😣 Estrés</div>
+  <div class="card" onclick="setEmotion('cansancio')">😴 Cansancio</div>
+  <div class="card" onclick="setEmotion('frustracion')">😠 Frustración</div>
+  <div class="card" onclick="setEmotion('neutral')">🙂 Neutral</div>
+</div>
+
+<!-- MENÚ -->
+<div id="menu" class="container hidden"></div>
+
+<!-- MÓDULO -->
+<div id="module" class="module hidden">
+  <h2 id="title"></h2>
+  <p id="instruction"></p>
+
+  <div id="content"></div>
+
+  <div class="timer" id="timer">03:00</div>
+
+  <button onclick="start()">Iniciar</button>
+  <button onclick="pause()">Pausar</button>
+  <button onclick="reset()">Reiniciar</button>
+  <br>
+  <button onclick="back()">Volver</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let emotion = "";
+let time = 180, interval;
+
+function setEmotion(e){
+  emotion = e;
+  emotionScreen.classList.add("hidden");
+  menu.classList.remove("hidden");
+  loadMenu();
+}
+
+function loadMenu(){
+  let options = [];
+
+  if(emotion==="estres"){
+    options = ["write","meditate","draw"];
+  }
+  else if(emotion==="cansancio"){
+    options = ["meditate","view","music"];
+  }
+  else if(emotion==="frustracion"){
+    options = ["draw","music","write"];
+  }
+  else{
+    options = ["write","meditate","view","draw","music"];
+  }
+
+  menu.innerHTML = options.map(o=>{
+    const names = {
+      write:"📝 Escribir",
+      meditate:"🧘 Meditar",
+      view:"🖼️ Contemplar",
+      draw:"🎨 Dibujar",
+      music:"🎧 Energía"
+    };
+    return `<div class="card" onclick="openModule('${o}')">${names[o]}</div>`;
+  }).join("");
+}
+
+function format(t){
+  let m=Math.floor(t/60), s=t%60;
+  return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+}
+
+function update(){ timer.innerText=format(time); }
+
+function start(){
+  if(interval) return;
+  interval=setInterval(()=>{
+    time--; update();
+    if(time<=0){
+      pause();
+      notify("✨ Bien hecho");
+    }
+  },1000);
+}
+
+function pause(){ clearInterval(interval); interval=null; }
+function reset(){ pause(); time=180; update(); }
+
+function notify(msg){
+  toast.innerText=msg;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"),3000);
+}
+
+function openModule(type){
+  menu.classList.add("hidden");
+  module.classList.remove("hidden");
+  content.innerHTML="";
+
+  if(type==="write"){
+    title.innerText="Escribir";
+    instruction.innerText="Suelta todo sin filtros";
+
+    content.innerHTML=`<textarea id="text"></textarea>`;
+  }
+
+  if(type==="meditate"){
+    title.innerText="Respirar";
+    instruction.innerText="Inhala / Exhala";
+
+    content.innerHTML=`<div class="breath"></div>`;
+  }
+
+  if(type==="view"){
+    title.innerText="Contemplar";
+    instruction.innerText="Observa";
+
+    time=60;
+    content.innerHTML=`<iframe src="https://www.youtube.com/embed/2OEL4P1Rz04"></iframe>`;
+  }
+
+  if(type==="draw"){
+    title.innerText="Dibujar";
+    instruction.innerText="Exprésate con colores";
+
+    content.innerHTML=`
+      <input type="color" id="colorPicker">
+      <input type="range" id="brushSize" min="1" max="10" value="3">
+      <button onclick="clearCanvas()">Limpiar</button>
+      <canvas id="canvas"></canvas>
+    `;
+    drawSetup();
+  }
+
+  if(type==="music"){
+    title.innerText="Energía";
+    instruction.innerText="Muévete";
+
+    content.innerHTML=`<iframe src="https://www.youtube.com/embed/ZbZSe6N_BXs"></iframe>`;
+  }
+
+  reset();
+}
+
+function back(){
+  module.classList.add("hidden");
+  menu.classList.remove("hidden");
+}
+
+function drawSetup(){
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = window.innerWidth * 0.8;
+  canvas.height = 300;
+
+  let drawing=false;
+
+  canvas.onmousedown=()=>drawing=true;
+  canvas.onmouseup=()=>drawing=false;
+  canvas.onmousemove=e=>{
+    if(!drawing) return;
+    ctx.fillStyle=document.getElementById("colorPicker").value;
+    let size=document.getElementById("brushSize").value;
+    ctx.beginPath();
+    ctx.arc(e.offsetX,e.offsetY,size,0,Math.PI*2);
+    ctx.fill();
+  };
+
+  canvas.ontouchmove=e=>{
+    e.preventDefault();
+    let rect=canvas.getBoundingClientRect();
+    let t=e.touches[0];
+    ctx.fillStyle=document.getElementById("colorPicker").value;
+    let size=document.getElementById("brushSize").value;
+    ctx.beginPath();
+    ctx.arc(t.clientX-rect.left,t.clientY-rect.top,size,0,Math.PI*2);
+    ctx.fill();
+  };
+
+  window.clearCanvas=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+update();
+</script>
+
+</body>
+</html>
